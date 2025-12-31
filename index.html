@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Palette Calendar</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+    </section>
+
+    <section class="calendar" aria-label="Calendar">
+      <header class="calendar-header">
+        <button id="prev" class="nav" aria-label="Previous month">‹</button>
+        <div class="month-title" id="monthTitle" aria-live="polite"></div>
+        <button id="next" class="nav" aria-label="Next month">›</button>
+      </header>
+
+      <div class="weekdays" role="row">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      </div>
+
+      <div id="days" class="days" role="grid" aria-label="Days of month">
+        <!-- JS will populate days -->
+      </div>
+
+      <footer class="legend">
+        <span class="legend-dot event"></span> Event
+        <span class="legend-dot today"></span> Today
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    // Palette (matches image)
+    const PALETTE = {
+      primary: '#3D52A0',
+      accent: '#7091E6',
+      mid: '#8697C4',
+      light: '#ADBBDA',
+      bg: '#EDE8F5'
+    };
+
+    const daysEl = document.getElementById('days');
+    const monthTitle = document.getElementById('monthTitle');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+
+    let viewDate = new Date();
+    const today = new Date();
+    // sample events map: key 'YYYY-MM-DD' => [event objects]
+    const sampleEvents = {
+      // Add some sample events in current month
+    };
+
+    // Add sample events on 5th, 12th, and 22nd of the current month for demonstration
+    (function addSampleEvents() {
+      const y = viewDate.getFullYear(), m = viewDate.getMonth();
+      const makeKey = (d) => {
+        const mm = String(m+1).padStart(2,'0');
+        return `${y}-${mm}-${String(d).padStart(2,'0')}`;
+      };
+      sampleEvents[makeKey(5)] = [{title:'Design review', color: PALETTE.accent}];
+      sampleEvents[makeKey(12)] = [{title:'Sprint planning', color: PALETTE.mid}, {title:'Call', color: PALETTE.primary}];
+      sampleEvents[makeKey(22)] = [{title:'Launch', color: '#7030A0'}];
+    })();
+
+    function render() {
+      daysEl.innerHTML = '';
+      const year = viewDate.getFullYear();
+      const month = viewDate.getMonth();
+      const first = new Date(year, month, 1);
+      const last = new Date(year, month + 1, 0);
+      const startWeekday = first.getDay(); // 0-6
+      const totalDays = last.getDate();
+
+      monthTitle.textContent = viewDate.toLocaleString(undefined, {month:'long', year:'numeric'});
+
+      // Add blank cells for previous month's tail
+      for (let i=0;i<startWeekday;i++) {
+        const blank = document.createElement('div');
+        blank.className = 'day empty';
+        blank.setAttribute('aria-hidden','true');
+        daysEl.appendChild(blank);
+      }
+
+      for (let d=1; d<=totalDays; d++) {
+        const date = new Date(year, month, d);
+        const cell = document.createElement('button');
+        cell.className = 'day';
+        cell.type = 'button';
+        cell.setAttribute('role','gridcell');
+        cell.tabIndex = 0;
+        const iso = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        cell.dataset.date = iso;
+
+        // label
+        const label = document.createElement('div');
+        label.className = 'day-num';
+        label.textContent = d;
+        cell.appendChild(label);
+
+        // event dots
+        const events = sampleEvents[iso];
+        if (events && events.length) {
+          const dots = document.createElement('div');
+          dots.className = 'dots';
+          events.slice(0,3).forEach(ev => {
+            const dot = document.createElement('span');
+            dot.className = 'dot';
+            dot.style.background = ev.color || PALETTE.primary;
+            dot.title = ev.title;
+            dots.appendChild(dot);
+          });
+          cell.appendChild(dots);
+        }
+
+        // today highlight
+        if (date.toDateString() === today.toDateString()) {
+          cell.classList.add('is-today');
+          cell.setAttribute('aria-current', 'date');
+        }
+
+        // click to select
+        cell.addEventListener('click', () => {
+          const prev = daysEl.querySelector('.is-selected');
+          if (prev) prev.classList.remove('is-selected');
+          cell.classList.add('is-selected');
+          cell.focus();
+        });
+
+        daysEl.appendChild(cell);
+      }
+
+      // Fill trailing cells to keep grid consistent (optional)
+      const cells = daysEl.children.length;
+      const remainder = (7 - (cells % 7)) % 7;
+      for (let i=0;i<remainder;i++) {
+        const blank = document.createElement('div');
+        blank.className = 'day empty';
+        blank.setAttribute('aria-hidden','true');
+        daysEl.appendChild(blank);
+      }
+    }
+
+    prevBtn.addEventListener('click', () => {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+      render();
+    });
+    nextBtn.addEventListener('click', () => {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+      render();
+    });
+
+    // keyboard left/right month nav
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' && (e.metaKey || e.ctrlKey)) {
+        prevBtn.click();
+      } else if (e.key === 'ArrowRight' && (e.metaKey || e.ctrlKey)) {
+        nextBtn.click();
+      }
+    });
+
+    // initial render
+    render();
+  </script>
+</body>
+</html>
